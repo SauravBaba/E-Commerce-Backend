@@ -3,13 +3,13 @@ from jose import jwt,JWTError
 from app.core.config import settings
 from datetime import datetime, timedelta, timezone
 from fastapi import Depends
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from app.core.database import get_db
-from app.models.user import User
+from app.models.users import User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+security_scheme = HTTPBearer()
 
 # bcrypt only accepts passwords up to 72 bytes. bcrypt_sha256 pre-hashes the
 # password before applying bcrypt, so new passwords are not silently truncated.
@@ -44,16 +44,16 @@ def decode_access_token(token:str)->dict | None:
 
     
     
-def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
-     
+def get_current_user(token: HTTPAuthorizationCredentials = Depends(security_scheme),db: Session = Depends(get_db)) -> User:
+
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    
 
-    payload = decode_access_token(token)    
+
+    payload = decode_access_token(token.credentials)
     if payload is None:
         raise credentials_exception
 
